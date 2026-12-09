@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://ditcbij5gfm3c"]
+
+[ext_resource type="Script" uid="uid://c6k2wgq0iueai" path="res://Objects/switch.gd" id="1_g0mj6"]
+[ext_resource type="Texture2D" uid="uid://bhdkqrafgm2mn" path="res://Assets/switch.png" id="1_yyvnn"]
+
+[node name="Switch" type="Node2D" unique_id=1425674429]
+script = ExtResource("1_g0mj6")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=2066954469]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("1_yyvnn")
+hframes = 4
+frame = 3

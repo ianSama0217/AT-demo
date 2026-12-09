@@ -1,19 +1,11 @@
 [gd_scene format=3 uid="uid://23vemhesb5r2"]
 
 [ext_resource type="Script" uid="uid://daw7mvycgpa7e" path="res://Player/ghost.gd" id="1_hyoqx"]
-
-[sub_resource type="Gradient" id="Gradient_di7wx"]
-offsets = PackedFloat32Array(0, 0.004)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_4kxuq"]
-gradient = SubResource("Gradient_di7wx")
-width = 16
-height = 16
-fill_from = Vector2(0, 1)
+[ext_resource type="Texture2D" uid="uid://capkvy3dm7o2t" path="res://Assets/ghost.png" id="2_pvhu5"]
 
 [node name="Ghost" type="Node2D" unique_id=1797005375]
 script = ExtResource("1_hyoqx")
-level_bounds = null
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1464483803]
-texture = SubResource("GradientTexture2D_4kxuq")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_pvhu5")

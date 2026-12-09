@@ -1,7 +1,11 @@
 extends Node2D
 
+signal stepped(actor: Node2D)
+signal bumped(actor: CharacterBody2D, collider: Object)
+
 const TILE_SIZE := 16.0
 @export var level_bounds := Rect2(0, 0, 192, 96)
+var possessed_body: Node2D
 var active_move_key: Key = KEY_NONE
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -30,6 +34,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 
 	active_move_key = event.physical_keycode
-	var next_position := position + direction * TILE_SIZE
-	if level_bounds.has_point(next_position):
-		position = next_position
+
+	var moving_body: Node2D = self
+	if is_instance_valid(possessed_body):
+		moving_body = possessed_body
+
+	var motion := direction * TILE_SIZE
+	var next_position := moving_body.position + motion
+	if not level_bounds.has_point(next_position):
+		return
+
+	if moving_body is CharacterBody2D:
+		var hit := KinematicCollision2D.new()
+		if moving_body.test_move(moving_body.global_transform, motion, hit):
+			bumped.emit(moving_body, hit.get_collider())
+			if moving_body.test_move(moving_body.global_transform, motion):
+				return
+
+	moving_body.position = next_position
+	stepped.emit(moving_body)

@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://bhy644niel4o6"]
+
+[ext_resource type="Texture2D" uid="uid://chw4btu2n1qyr" path="res://Assets/monkey.png" id="1_4uug1"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4kxuq"]
+size = Vector2(14, 14)
+
+[node name="Monkey" type="CharacterBody2D" unique_id=1351118216]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=56527907]
+texture = ExtResource("1_4uug1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=307539337]
+shape = SubResource("RectangleShape2D_4kxuq")

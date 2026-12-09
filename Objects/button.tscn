@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://d3v5m3e15akmo"]
+
+[ext_resource type="Texture2D" uid="uid://3lwfd4v0a3uh" path="res://Assets/button.png" id="1_vlfvo"]
+
+[node name="Button" type="Node2D" unique_id=395813649]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=791917161]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("1_vlfvo")
+hframes = 2
