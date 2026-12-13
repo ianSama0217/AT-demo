@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://bdw7fplw5rw4i"]
+
+[ext_resource type="Texture2D" uid="uid://bso5fyepjca63" path="res://Assets/flag.png" id="1_gq36a"]
+
+[node name="Flag" type="Node2D" unique_id=1690199112]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=919522212]
+texture = ExtResource("1_gq36a")

@@ -10,6 +10,9 @@ func _ready() -> void:
 	$Objects/Switch.toggled.connect(_on_switch_toggled)
 	$Ghost.stepped.connect(_on_actor_stepped)
 	$Ghost.bumped.connect(_on_actor_bumped)
+	$Ghost.can_enter_cell = _can_monkey_enter
+	$Ghost.try_push_obstacle = _try_push_box
+	_update_pressure_button()
 
 func _on_switch_toggled(is_on: bool) -> void:
 	$FloorLayers/Bridge.enabled = is_on
@@ -65,15 +68,31 @@ func _process(_delta: float) -> void:
 	space_pressed_at = -1
 	
 func _on_actor_stepped(actor: Node2D) -> void:
-	if actor != $Monkey or has_key:
-		return
+	if actor == $Monkey:
+		_update_pressure_button()
 
 	var floor: TileMapLayer = $FloorLayers/Floor
 	var actor_cell := floor.local_to_map(floor.to_local(actor.global_position))
-	var key_cell := floor.local_to_map(floor.to_local($Objects/Key.global_position))
+	var flag: Node2D = $Objects/Flag
+	var flag_cell := floor.local_to_map(floor.to_local(flag.global_position))
+	if flag.visible and actor_cell == flag_cell:
+		$HUD/WinMessage.show()
+
+	if actor != $Monkey:
+		return
+
+	var banana: Node2D = $Objects/Banana
+	var banana_cell := floor.local_to_map(floor.to_local(banana.global_position))
+	if actor_cell == banana_cell:
+		banana.hide()
+
+	if has_key:
+		return
+
+	var key: Node2D = $Objects/Key
+	var key_cell := floor.local_to_map(floor.to_local(key.global_position))
 	if actor_cell == key_cell:
 		has_key = true
-		var key: Node2D = $Objects/Key
 		key.reparent(actor, false)
 		key.position = Vector2(0, -8)
 		
@@ -86,3 +105,54 @@ func _on_actor_bumped(actor: CharacterBody2D, collider: Object) -> void:
 	actor.add_collision_exception_with(door)
 	door.get_node("CollisionShape2D").set_deferred("disabled", true)
 	$Monkey/Key.hide()
+	
+func _can_monkey_enter(next_position: Vector2) -> bool:
+	var trap: TileMapLayer = $FloorLayers/Trap
+	var bridge: TileMapLayer = $FloorLayers/Bridge
+	var target := to_global(next_position)
+	var trap_cell := trap.local_to_map(trap.to_local(target))
+
+	if trap.get_cell_source_id(trap_cell) == -1:
+		return true
+
+	var bridge_cell := bridge.local_to_map(bridge.to_local(target))
+	return bridge.enabled and bridge.get_cell_source_id(bridge_cell) != -1
+	
+func _update_pressure_button() -> void:
+	var floor: TileMapLayer = $FloorLayers/Floor
+	var button_cell := floor.local_to_map(floor.to_local($Objects/Button.global_position))
+	var monkey_cell := floor.local_to_map(floor.to_local($Monkey.global_position))
+	var box_cell := floor.local_to_map(floor.to_local($Objects/Box.global_position))
+	var pressed := monkey_cell == button_cell or box_cell == button_cell
+
+	$Objects/Button/Sprite2D.frame = 1 if pressed else 0
+	$Objects/Flag.visible = pressed
+	
+func _try_push_box(actor: CharacterBody2D, collider: Object, motion: Vector2) -> bool:
+	var box: CharacterBody2D = $Objects/Box
+	if actor != $Monkey or collider != box:
+		return false
+
+	# 確認猴子這一步除了箱子之外沒有撞到其他物件。
+	actor.add_collision_exception_with(box)
+	var actor_blocked := actor.test_move(actor.global_transform, motion)
+	actor.remove_collision_exception_with(box)
+	if actor_blocked:
+		return false
+
+	# 快速反向時，物理查詢可能仍回報箱子移開前的位置。
+	if (box.global_position - actor.global_position).dot(motion) < 0.0:
+		return true
+
+	var destination := box.global_position + motion
+	var next_position := to_local(destination)
+	if not $Ghost.level_bounds.has_point(next_position):
+		return false
+	if not _can_monkey_enter(next_position):
+		return false
+	if box.test_move(box.global_transform, motion):
+		return false
+
+	box.global_position = destination
+	box.force_update_transform()
+	return true

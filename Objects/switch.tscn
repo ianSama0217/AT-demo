@@ -10,4 +10,4 @@ script = ExtResource("1_g0mj6")
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("1_yyvnn")
 hframes = 4
-frame = 3
+frame = 1

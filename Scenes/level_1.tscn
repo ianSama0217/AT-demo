@@ -9,6 +9,8 @@
 [ext_resource type="PackedScene" uid="uid://c5yjx8ivy6qmd" path="res://Objects/box.tscn" id="6_chwpn"]
 [ext_resource type="PackedScene" uid="uid://bhy644niel4o6" path="res://Player/monkey.tscn" id="7_af3po"]
 [ext_resource type="PackedScene" uid="uid://he46xdidd4dv" path="res://Objects/door.tscn" id="7_wrinw"]
+[ext_resource type="PackedScene" uid="uid://bqlhotnbbw1av" path="res://Objects/banana.tscn" id="8_af3po"]
+[ext_resource type="PackedScene" uid="uid://bdw7fplw5rw4i" path="res://Objects/flag.tscn" id="9_uy8f0"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7p6j4"]
 texture = ExtResource("3_xfk5q")
@@ -91,7 +93,7 @@ position = Vector2(96, 48)
 [node name="Key" parent="Objects" unique_id=1129444644 instance=ExtResource("4_xrdnt")]
 z_index = 2
 z_as_relative = false
-position = Vector2(48, 96)
+position = Vector2(96, 128)
 
 [node name="Switch" parent="Objects" unique_id=1425674429 instance=ExtResource("5_wrinw")]
 z_index = 2
@@ -103,6 +105,12 @@ position = Vector2(112, 96)
 
 [node name="Door" parent="Objects" unique_id=792394996 instance=ExtResource("7_wrinw")]
 position = Vector2(80, 80)
+
+[node name="Banana" parent="Objects" unique_id=843004083 instance=ExtResource("8_af3po")]
+position = Vector2(48, 128)
+
+[node name="Flag" parent="Objects" unique_id=1690199112 instance=ExtResource("9_uy8f0")]
+position = Vector2(224, 128)
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=645278275]
 position = Vector2(136, 88)
@@ -116,3 +124,19 @@ position = Vector2(192, 80)
 z_index = 1
 position = Vector2(48, 48)
 level_bounds = Rect2(40, 40, 192, 96)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="WinMessage" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.2, 0.2, 1)
+theme_override_font_sizes/font_size = 36
+text = "You Win"
+horizontal_alignment = 1
+vertical_alignment = 1

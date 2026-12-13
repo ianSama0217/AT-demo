@@ -8,7 +8,9 @@ size = Vector2(14, 14)
 [node name="Monkey" type="CharacterBody2D" unique_id=1351118216]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=56527907]
+scale = Vector2(0.5, 0.5)
 texture = ExtResource("1_4uug1")
+hframes = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=307539337]
 shape = SubResource("RectangleShape2D_4kxuq")

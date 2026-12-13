@@ -7,6 +7,8 @@ const TILE_SIZE := 16.0
 @export var level_bounds := Rect2(0, 0, 192, 96)
 var possessed_body: Node2D
 var active_move_key: Key = KEY_NONE
+var can_enter_cell: Callable
+var try_push_obstacle: Callable
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey:
@@ -45,11 +47,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 
 	if moving_body is CharacterBody2D:
+		if can_enter_cell.is_valid() and not can_enter_cell.call(next_position):
+			return
 		var hit := KinematicCollision2D.new()
 		if moving_body.test_move(moving_body.global_transform, motion, hit):
-			bumped.emit(moving_body, hit.get_collider())
-			if moving_body.test_move(moving_body.global_transform, motion):
-				return
+			var collider := hit.get_collider()
+			var push_resolved: bool = try_push_obstacle.is_valid() and try_push_obstacle.call(moving_body, collider, motion)
+			if not push_resolved:
+				bumped.emit(moving_body, collider)
+				if moving_body.test_move(moving_body.global_transform, motion):
+					return
 
 	moving_body.position = next_position
 	stepped.emit(moving_body)

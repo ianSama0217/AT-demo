@@ -2,7 +2,13 @@
 
 [ext_resource type="Texture2D" uid="uid://ciiul2d3xabn6" path="res://Assets/box.png" id="1_vwonl"]
 
-[node name="Box" type="Node2D" unique_id=1759105252]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4kxuq"]
+size = Vector2(14, 14)
+
+[node name="Box" type="CharacterBody2D" unique_id=1910567819]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1493269836]
 texture = ExtResource("1_vwonl")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1894698972]
+shape = SubResource("RectangleShape2D_4kxuq")
