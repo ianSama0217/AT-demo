@@ -11,6 +11,14 @@
 [ext_resource type="PackedScene" uid="uid://he46xdidd4dv" path="res://Objects/door.tscn" id="7_wrinw"]
 [ext_resource type="PackedScene" uid="uid://bqlhotnbbw1av" path="res://Objects/banana.tscn" id="8_af3po"]
 [ext_resource type="PackedScene" uid="uid://bdw7fplw5rw4i" path="res://Objects/flag.tscn" id="9_uy8f0"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/LevelOne/possess.wav" id="sfx_possess"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/LevelOne/lever_click.wav" id="sfx_lever_click"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/LevelOne/bridge_extend.wav" id="sfx_bridge_extend"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/LevelOne/box_push.wav" id="sfx_box_push"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/LevelOne/button_press.wav" id="sfx_button_press"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/LevelOne/door_open.wav" id="sfx_door_open"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/LevelOne/banana_pickup.wav" id="sfx_banana_pickup"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/LevelOne/victory.wav" id="sfx_victory"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7p6j4"]
 texture = ExtResource("3_xfk5q")
@@ -140,3 +148,29 @@ theme_override_font_sizes/font_size = 36
 text = "You Win"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="SFX" type="Node" parent="."]
+
+[node name="Possess" type="AudioStreamPlayer" parent="SFX"]
+stream = ExtResource("sfx_possess")
+
+[node name="LeverClick" type="AudioStreamPlayer" parent="SFX"]
+stream = ExtResource("sfx_lever_click")
+
+[node name="BridgeExtend" type="AudioStreamPlayer" parent="SFX"]
+stream = ExtResource("sfx_bridge_extend")
+
+[node name="BoxPush" type="AudioStreamPlayer" parent="SFX"]
+stream = ExtResource("sfx_box_push")
+
+[node name="ButtonPress" type="AudioStreamPlayer" parent="SFX"]
+stream = ExtResource("sfx_button_press")
+
+[node name="DoorOpen" type="AudioStreamPlayer" parent="SFX"]
+stream = ExtResource("sfx_door_open")
+
+[node name="BananaPickup" type="AudioStreamPlayer" parent="SFX"]
+stream = ExtResource("sfx_banana_pickup")
+
+[node name="Victory" type="AudioStreamPlayer" parent="SFX"]
+stream = ExtResource("sfx_victory")

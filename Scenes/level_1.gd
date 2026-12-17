@@ -12,10 +12,13 @@ func _ready() -> void:
 	$Ghost.bumped.connect(_on_actor_bumped)
 	$Ghost.can_enter_cell = _can_monkey_enter
 	$Ghost.try_push_obstacle = _try_push_box
-	_update_pressure_button()
+	_update_pressure_button(false)
 
 func _on_switch_toggled(is_on: bool) -> void:
 	$FloorLayers/Bridge.enabled = is_on
+	$SFX/LeverClick.play()
+	if is_on:
+		$SFX/BridgeExtend.play()
 
 func try_activate_switch(actor: Node2D) -> void:
 	var floor: TileMapLayer = $FloorLayers/Floor
@@ -55,6 +58,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if ghost_cell == monkey_cell:
 		$Ghost.possessed_body = $Monkey
 		$Ghost.hide()
+		$SFX/Possess.play()
 		
 func _process(_delta: float) -> void:
 	if space_pressed_at < 0 or not is_instance_valid($Ghost.possessed_body):
@@ -75,16 +79,18 @@ func _on_actor_stepped(actor: Node2D) -> void:
 	var actor_cell := floor.local_to_map(floor.to_local(actor.global_position))
 	var flag: Node2D = $Objects/Flag
 	var flag_cell := floor.local_to_map(floor.to_local(flag.global_position))
-	if flag.visible and actor_cell == flag_cell:
+	if flag.visible and actor_cell == flag_cell and not $HUD/WinMessage.visible:
 		$HUD/WinMessage.show()
+		$SFX/Victory.play()
 
 	if actor != $Monkey:
 		return
 
 	var banana: Node2D = $Objects/Banana
 	var banana_cell := floor.local_to_map(floor.to_local(banana.global_position))
-	if actor_cell == banana_cell:
+	if banana.visible and actor_cell == banana_cell:
 		banana.hide()
+		$SFX/BananaPickup.play()
 
 	if has_key:
 		return
@@ -105,6 +111,7 @@ func _on_actor_bumped(actor: CharacterBody2D, collider: Object) -> void:
 	actor.add_collision_exception_with(door)
 	door.get_node("CollisionShape2D").set_deferred("disabled", true)
 	$Monkey/Key.hide()
+	$SFX/DoorOpen.play()
 	
 func _can_monkey_enter(next_position: Vector2) -> bool:
 	var trap: TileMapLayer = $FloorLayers/Trap
@@ -118,7 +125,7 @@ func _can_monkey_enter(next_position: Vector2) -> bool:
 	var bridge_cell := bridge.local_to_map(bridge.to_local(target))
 	return bridge.enabled and bridge.get_cell_source_id(bridge_cell) != -1
 	
-func _update_pressure_button() -> void:
+func _update_pressure_button(play_sound: bool = true) -> void:
 	var floor: TileMapLayer = $FloorLayers/Floor
 	var button_cell := floor.local_to_map(floor.to_local($Objects/Button.global_position))
 	var monkey_cell := floor.local_to_map(floor.to_local($Monkey.global_position))
@@ -126,6 +133,8 @@ func _update_pressure_button() -> void:
 	var pressed := monkey_cell == button_cell or box_cell == button_cell
 
 	$Objects/Button/Sprite2D.frame = 1 if pressed else 0
+	if play_sound and pressed and not $Objects/Flag.visible:
+		$SFX/ButtonPress.play()
 	$Objects/Flag.visible = pressed
 	
 func _try_push_box(actor: CharacterBody2D, collider: Object, motion: Vector2) -> bool:
@@ -155,4 +164,5 @@ func _try_push_box(actor: CharacterBody2D, collider: Object, motion: Vector2) ->
 
 	box.global_position = destination
 	box.force_update_transform()
+	$SFX/BoxPush.play()
 	return true
