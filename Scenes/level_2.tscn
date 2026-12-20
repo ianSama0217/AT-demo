@@ -1,7 +1,10 @@
 [gd_scene format=4 uid="uid://bhhft21qqv715"]
 
+[ext_resource type="Script" uid="uid://c2bbr7nv03pa2" path="res://Scenes/level_2.gd" id="1_level"]
 [ext_resource type="PackedScene" uid="uid://23vemhesb5r2" path="res://Player/ghost.tscn" id="1_vk57k"]
 [ext_resource type="Texture2D" uid="uid://b4najgtcf1eo6" path="res://Assets/tileMap.png" id="3_xfk5q"]
+[ext_resource type="PackedScene" uid="uid://blvys2wxknp7n" path="res://Objects/teleport.tscn" id="4_cggpd"]
+[ext_resource type="PackedScene" uid="uid://c5yjx8ivy6qmd" path="res://Objects/box.tscn" id="6_2mgoq"]
 [ext_resource type="PackedScene" uid="uid://bhy644niel4o6" path="res://Player/monkey.tscn" id="7_af3po"]
 [ext_resource type="PackedScene" uid="uid://ditcbij5gfm3c" path="res://Objects/switch.tscn" id="8_switch"]
 [ext_resource type="PackedScene" uid="uid://bdw7fplw5rw4i" path="res://Objects/flag.tscn" id="9_flag"]
@@ -54,6 +57,7 @@ texture = ExtResource("3_xfk5q")
 sources/0 = SubResource("TileSetAtlasSource_wrinw")
 
 [node name="Level2" type="Node2D" unique_id=1867395316]
+script = ExtResource("1_level")
 
 [node name="FloorLayers" type="Node" parent="." unique_id=952517812]
 
@@ -86,13 +90,24 @@ position = Vector2(144, 96)
 [node name="Flag" parent="Objects" unique_id=1690199112 instance=ExtResource("9_flag")]
 position = Vector2(224, 48)
 
+[node name="Teleport" parent="Objects" unique_id=378514349 node_paths=PackedStringArray("partner") instance=ExtResource("4_cggpd")]
+position = Vector2(208, 112)
+partner = NodePath("../Teleport2")
+
+[node name="Teleport2" parent="Objects" unique_id=2092006516 node_paths=PackedStringArray("partner") instance=ExtResource("4_cggpd")]
+position = Vector2(144, 112)
+partner = NodePath("../Teleport")
+
+[node name="Box" parent="Objects" unique_id=1910567819 instance=ExtResource("6_2mgoq")]
+position = Vector2(112, 112)
+
 [node name="Camera2D" type="Camera2D" parent="." unique_id=645278275]
 position = Vector2(136, 88)
 zoom = Vector2(4, 4)
 
 [node name="Monkey" parent="." unique_id=1061282681 instance=ExtResource("7_af3po")]
 z_index = 1
-position = Vector2(192, 80)
+position = Vector2(224, 128)
 
 [node name="Ghost" parent="." unique_id=1797005375 node_paths=PackedStringArray("possessable_target", "possession_grid") instance=ExtResource("1_vk57k")]
 z_index = 1

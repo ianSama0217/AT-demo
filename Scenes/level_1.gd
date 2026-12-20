@@ -102,27 +102,9 @@ func _try_push_box(actor: CharacterBody2D, collider: Object, motion: Vector2) ->
 	if actor != $Monkey or collider != box:
 		return false
 
-	# 確認猴子這一步除了箱子之外沒有撞到其他物件。
-	actor.add_collision_exception_with(box)
-	var actor_blocked := actor.test_move(actor.global_transform, motion)
-	actor.remove_collision_exception_with(box)
-	if actor_blocked:
+	var previous_position := box.global_position
+	if not $Ghost.try_move_box(actor, box, motion):
 		return false
-
-	# 快速反向時，物理查詢可能仍回報箱子移開前的位置。
-	if (box.global_position - actor.global_position).dot(motion) < 0.0:
-		return true
-
-	var destination := box.global_position + motion
-	var next_position := to_local(destination)
-	if not $Ghost.level_bounds.has_point(next_position):
-		return false
-	if not _can_monkey_enter(next_position):
-		return false
-	if box.test_move(box.global_transform, motion):
-		return false
-
-	box.global_position = destination
-	box.force_update_transform()
-	$SFX/BoxPush.play()
+	if box.global_position != previous_position:
+		$SFX/BoxPush.play()
 	return true

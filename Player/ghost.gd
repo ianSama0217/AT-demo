@@ -71,6 +71,31 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	moving_body.position = next_position
 	stepped.emit(moving_body)
 
+func try_move_box(actor: CharacterBody2D, box: CharacterBody2D, motion: Vector2) -> bool:
+	# 確認玩家這一步除了箱子之外沒有撞到其他物件。
+	actor.add_collision_exception_with(box)
+	var actor_blocked := actor.test_move(actor.global_transform, motion)
+	actor.remove_collision_exception_with(box)
+	if actor_blocked:
+		return false
+
+	# 快速移動時，物理查詢可能仍回報箱子移開前的位置。
+	if (box.global_position - actor.global_position).dot(motion) < 0.0 or box.global_position.distance_to(actor.global_position + motion) >= TILE_SIZE:
+		return true
+
+	var destination := box.global_position + motion
+	var next_position := (get_parent() as Node2D).to_local(destination)
+	if not level_bounds.has_point(next_position):
+		return false
+	if can_enter_cell.is_valid() and not can_enter_cell.call(next_position):
+		return false
+	if box.test_move(box.global_transform, motion):
+		return false
+
+	box.global_position = destination
+	box.force_update_transform()
+	return true
+
 func _handle_space_input(event: InputEventKey) -> void:
 	if event.echo:
 		return

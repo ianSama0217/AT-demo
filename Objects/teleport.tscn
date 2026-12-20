@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://blvys2wxknp7n"]
+
+[ext_resource type="Texture2D" uid="uid://1adhkm83t5dy" path="res://Assets/teleport.png" id="1_wjnx3"]
+[ext_resource type="Script" path="res://Objects/teleport.gd" id="2_teleport"]
+
+[node name="Teleport" type="Node2D" unique_id=378514349]
+script = ExtResource("2_teleport")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1203399146]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("1_wjnx3")
