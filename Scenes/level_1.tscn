@@ -128,10 +128,12 @@ zoom = Vector2(4, 4)
 z_index = 1
 position = Vector2(192, 80)
 
-[node name="Ghost" parent="." unique_id=1797005375 instance=ExtResource("1_vk57k")]
+[node name="Ghost" parent="." unique_id=1797005375 node_paths=PackedStringArray("possessable_target", "possession_grid") instance=ExtResource("1_vk57k")]
 z_index = 1
 position = Vector2(48, 48)
 level_bounds = Rect2(40, 40, 192, 96)
+possessable_target = NodePath("../Monkey")
+possession_grid = NodePath("../FloorLayers/Floor")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

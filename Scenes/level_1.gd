@@ -10,6 +10,8 @@ func _ready() -> void:
 	$Objects/Switch.toggled.connect(_on_switch_toggled)
 	$Ghost.stepped.connect(_on_actor_stepped)
 	$Ghost.bumped.connect(_on_actor_bumped)
+	$Ghost.possession_started.connect($SFX/Possess.play)
+	$Ghost.interaction_requested.connect(try_activate_switch)
 	$Ghost.can_enter_cell = _can_monkey_enter
 	$Ghost.try_push_obstacle = _try_push_box
 	_update_pressure_button(false)
@@ -28,49 +30,7 @@ func try_activate_switch(actor: Node2D) -> void:
 
 	if actor_cell == lever_cell:
 		$Objects/Switch.toggle()
-		
-var space_pressed_at := -1
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or event.physical_keycode != KEY_SPACE or event.echo:
-		return
-
-	if event.pressed:
-		space_pressed_at = Time.get_ticks_msec()
-		return
-
-	if space_pressed_at < 0:
-		return
-
-	var held_ms := Time.get_ticks_msec() - space_pressed_at
-	space_pressed_at = -1
-
-	if held_ms >= 400:
-		return
-
-	if is_instance_valid($Ghost.possessed_body):
-		try_activate_switch($Ghost.possessed_body)
-		return
-
-	var floor: TileMapLayer = $FloorLayers/Floor
-	var ghost_cell := floor.local_to_map(floor.to_local($Ghost.global_position))
-	var monkey_cell := floor.local_to_map(floor.to_local($Monkey.global_position))
-	if ghost_cell == monkey_cell:
-		$Ghost.possessed_body = $Monkey
-		$Ghost.hide()
-		$SFX/Possess.play()
-		
-func _process(_delta: float) -> void:
-	if space_pressed_at < 0 or not is_instance_valid($Ghost.possessed_body):
-		return
-	if Time.get_ticks_msec() - space_pressed_at < 400:
-		return
-
-	$Ghost.global_position = $Ghost.possessed_body.global_position
-	$Ghost.possessed_body = null
-	$Ghost.show()
-	space_pressed_at = -1
-	
 func _on_actor_stepped(actor: Node2D) -> void:
 	if actor == $Monkey:
 		_update_pressure_button()
