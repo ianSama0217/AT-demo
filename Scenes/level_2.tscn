@@ -1,0 +1,112 @@
+[gd_scene format=4 uid="uid://bhhft21qqv715"]
+
+[ext_resource type="PackedScene" uid="uid://23vemhesb5r2" path="res://Player/ghost.tscn" id="1_vk57k"]
+[ext_resource type="Texture2D" uid="uid://b4najgtcf1eo6" path="res://Assets/tileMap.png" id="3_xfk5q"]
+[ext_resource type="PackedScene" uid="uid://bhy644niel4o6" path="res://Player/monkey.tscn" id="7_af3po"]
+[ext_resource type="PackedScene" uid="uid://ditcbij5gfm3c" path="res://Objects/switch.tscn" id="8_switch"]
+[ext_resource type="PackedScene" uid="uid://bdw7fplw5rw4i" path="res://Objects/flag.tscn" id="9_flag"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7p6j4"]
+texture = ExtResource("3_xfk5q")
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+0:3/0 = 0
+0:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+
+[sub_resource type="TileSet" id="TileSet_4kxuq"]
+physics_layer_0/collision_layer = 1
+sources/0 = SubResource("TileSetAtlasSource_7p6j4")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_chwpn"]
+texture = ExtResource("3_xfk5q")
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+0:3/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_mti6b"]
+sources/0 = SubResource("TileSetAtlasSource_chwpn")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_wrinw"]
+texture = ExtResource("3_xfk5q")
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+0:2/0 = 0
+0:3/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_wrinw"]
+sources/0 = SubResource("TileSetAtlasSource_wrinw")
+
+[node name="Level2" type="Node2D" unique_id=1867395316]
+
+[node name="FloorLayers" type="Node" parent="." unique_id=952517812]
+
+[node name="Floor" type="TileMapLayer" parent="FloorLayers" unique_id=1046129715]
+position = Vector2(40, 40)
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAABAAUAAAAAAAAAAAABAAQAAAAAAAAAAAABAAMAAAAAAAAAAAABAAIAAAAAAAAAAAABAAEAAAAAAAAAAAABAAAAAAAAAAAAAAACAAAAAAAAAAAAAAACAAEAAAAAAAAAAAACAAIAAAAAAAAAAAACAAMAAAAAAAAAAAACAAQAAAAAAAAAAAACAAUAAAAAAAAAAAADAAUAAAAAAAAAAAADAAQAAAAAAAAAAAADAAMAAAAAAAAAAAADAAIAAAAAAAAAAAADAAEAAAAAAAAAAAADAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAFAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAJAAAAAAAAAAAAAAAKAAAAAAAAAAAAAAALAAAAAAAAAAAAAAALAAEAAAAAAAAAAAAKAAEAAAAAAAAAAAAJAAEAAAAAAAAAAAAIAAEAAAAAAAAAAAAHAAEAAAAAAAAAAAAGAAEAAAAAAAAAAAAFAAEAAAAAAAAAAAAEAAEAAAAAAAAAAAAEAAIAAAAAAAAAAAAFAAIAAAAAAAAAAAAGAAIAAAAAAAAAAAAHAAIAAAAAAAAAAAAIAAIAAAAAAAAAAAAJAAIAAAAAAAAAAAAKAAIAAAAAAAAAAAALAAIAAAAAAAAAAAALAAMAAAAAAAAAAAAKAAMAAAAAAAAAAAAJAAMAAAAAAAAAAAAIAAMAAAAAAAAAAAAHAAMAAAAAAAAAAAAGAAMAAAAAAAAAAAAFAAMAAAAAAAAAAAAEAAMAAAAAAAAAAAAEAAQAAAAAAAAAAAAFAAQAAAAAAAAAAAAGAAQAAAAAAAAAAAAHAAQAAAAAAAAAAAAIAAQAAAAAAAAAAAAJAAQAAAAAAAAAAAAKAAQAAAAAAAAAAAALAAQAAAAAAAAAAAALAAUAAAAAAAAAAAAKAAUAAAAAAAAAAAAJAAUAAAAAAAAAAAAIAAUAAAAAAAAAAAAHAAUAAAAAAAAAAAAGAAUAAAAAAAAAAAAFAAUAAAAAAAAAAAAEAAUAAAAAAAAAAAA=")
+tile_set = SubResource("TileSet_4kxuq")
+
+[node name="Wall" type="TileMapLayer" parent="FloorLayers" unique_id=412532841]
+position = Vector2(40, 40)
+tile_map_data = PackedByteArray("AAACAAAAAAAAAAMAAAACAAEAAAAAAAMAAAACAAIAAAAAAAMAAAAAAAIAAAAAAAMAAAABAAIAAAAAAAMAAAAJAAMAAAAAAAMAAAAJAAQAAAAAAAMAAAAJAAUAAAAAAAMAAAAKAAMAAAAAAAMAAAALAAMAAAAAAAMAAAA=")
+tile_set = SubResource("TileSet_4kxuq")
+
+[node name="Trap" type="TileMapLayer" parent="FloorLayers" unique_id=1710141838]
+position = Vector2(40, 40)
+tile_set = SubResource("TileSet_mti6b")
+
+[node name="Bridge" type="TileMapLayer" parent="FloorLayers" unique_id=241853120]
+position = Vector2(40, 40)
+enabled = false
+tile_set = SubResource("TileSet_wrinw")
+
+[node name="Objects" type="Node" parent="." unique_id=874920735]
+
+[node name="Switch" parent="Objects" unique_id=1425674429 instance=ExtResource("8_switch")]
+z_index = 2
+z_as_relative = false
+position = Vector2(144, 96)
+
+[node name="Flag" parent="Objects" unique_id=1690199112 instance=ExtResource("9_flag")]
+position = Vector2(224, 48)
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=645278275]
+position = Vector2(136, 88)
+zoom = Vector2(4, 4)
+
+[node name="Monkey" parent="." unique_id=1061282681 instance=ExtResource("7_af3po")]
+z_index = 1
+position = Vector2(192, 80)
+
+[node name="Ghost" parent="." unique_id=1797005375 node_paths=PackedStringArray("possessable_target", "possession_grid") instance=ExtResource("1_vk57k")]
+z_index = 1
+position = Vector2(48, 48)
+level_bounds = Rect2(40, 40, 192, 96)
+possessable_target = NodePath("../Monkey")
+possession_grid = NodePath("../FloorLayers/Floor")
+
+[node name="MovementBoundsGuide" type="ReferenceRect" parent="." unique_id=893271652]
+visible = false
+z_index = 3
+offset_left = 40.0
+offset_top = 40.0
+offset_right = 232.0
+offset_bottom = 136.0
+mouse_filter = 2
+border_color = Color(1, 0.85, 0.2, 1)
