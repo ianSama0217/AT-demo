@@ -8,6 +8,7 @@ signal interaction_requested(actor: Node2D)
 const TILE_SIZE := 16.0
 const POSSESSION_HOLD_MS := 400
 @export var level_bounds := Rect2(0, 0, 192, 96)
+@export var use_level_bounds := true
 @export var possessable_target: Node2D
 @export var possession_grid: TileMapLayer
 var possessed_body: Node2D
@@ -53,7 +54,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 	var motion := direction * TILE_SIZE
 	var next_position := moving_body.position + motion
-	if not level_bounds.has_point(next_position):
+	if use_level_bounds and not level_bounds.has_point(next_position):
 		return
 
 	if moving_body is CharacterBody2D:
@@ -85,7 +86,7 @@ func try_move_box(actor: CharacterBody2D, box: CharacterBody2D, motion: Vector2)
 
 	var destination := box.global_position + motion
 	var next_position := (get_parent() as Node2D).to_local(destination)
-	if not level_bounds.has_point(next_position):
+	if use_level_bounds and not level_bounds.has_point(next_position):
 		return false
 	if can_enter_cell.is_valid() and not can_enter_cell.call(next_position):
 		return false
