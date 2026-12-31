@@ -5,6 +5,7 @@ const Layout = preload("res://Scenes/level_layout.gd")
 # Reloading this scene on retry rebuilds all actors from the same validated snapshot.
 static var layout: Dictionary
 var flags: Array[Node2D] = []
+var pressure_flags: Array[Node2D] = []
 var buttons: Array[Node2D] = []
 var boxes: Array[CharacterBody2D] = []
 
@@ -27,9 +28,11 @@ func _enter_tree() -> void:
 	template.free()
 	var grid: TileMapLayer = $FloorLayers/Floor
 	var portals: Array[Node2D] = []
+	var instances := {}
 	for cell in layout.objects:
 		var source: PackedScene = layout.objects[cell]
 		var item := source.instantiate() as Node2D
+		instances[cell] = item
 		item.position = grid.position + grid.map_to_local(cell)
 		if source.resource_path.begins_with("res://Player/"):
 			item.z_index = 1
@@ -45,6 +48,10 @@ func _enter_tree() -> void:
 				boxes.append(item)
 			"teleport.tscn":
 				portals.append(item)
+	Layout.restore_properties(layout, instances)
+	pressure_flags.assign(flags)
+	for cell in layout.links.values():
+		pressure_flags.erase(instances[cell])
 	# Pair consecutive portals in row-major order.
 	portals.sort_custom(func(a, b): return a.position.y < b.position.y or (a.position.y == b.position.y and a.position.x < b.position.x))
 	for i in range(1, portals.size(), 2):
@@ -62,7 +69,9 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit_board)
 	_fit_board()
 	ghost.interaction_requested.connect(_toggle_switch)
-	bridge.enabled = not $Objects.has_node("Switch")
+	bridge.enabled = not $Objects.get_children().any(func(item):
+		return item.scene_file_path == "res://Objects/switch.tscn" and not item.target
+	)
 	_update_flags()
 
 func _fit_board() -> void:
@@ -90,7 +99,8 @@ func _toggle_switch(actor: Node2D) -> void:
 	for item in $Objects.get_children():
 		if item.scene_file_path == "res://Objects/switch.tscn" and item.position == actor.position:
 			item.toggle()
-			bridge.enabled = item.is_on
+			if not item.target:
+				bridge.enabled = item.is_on
 			return
 
 func _update_flags() -> void:
@@ -100,7 +110,7 @@ func _update_flags() -> void:
 		button.get_node("Sprite2D").frame = int(down)
 		active = active or down
 	if not buttons.is_empty():
-		for flag in flags:
+		for flag in pressure_flags:
 			flag.visible = active
 
 func _on_actor_stepped(actor: Node2D) -> void:

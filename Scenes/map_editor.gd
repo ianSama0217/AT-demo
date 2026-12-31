@@ -195,6 +195,13 @@ func _open_level(index: int) -> void:
 		var source: PackedScene = data.objects[cell]
 		var kind := "Player" if source.resource_path.begins_with("res://Player/") else "Object"
 		_place(cell, source, kind)
+	Layout.restore_properties(data, occupied)
+	# Keep hidden flags visible as translucent previews so their cells remain editable.
+	for cell in data.visibility:
+		if not occupied[cell].visible:
+			occupied[cell].set_meta("starts_hidden", true)
+			occupied[cell].modulate.a = 0.4
+			occupied[cell].show()
 	_link_level(path, checksum)
 	level_list.hide()
 
@@ -313,12 +320,20 @@ func _pack_level(title: String) -> PackedScene:
 		copy.collision_enabled = true
 		layers.add_child(copy)
 		copy.owner = level
+	var copies := {}
 	for preview in occupied.values():
 		var source: PackedScene = load(preview.scene_file_path)
 		var instance: Node2D = source.instantiate()
 		instance.position = preview.position
 		level.add_child(instance, true)
 		instance.owner = level
+		copies[preview] = instance
+		if preview.has_meta("starts_hidden"):
+			instance.hide()
+	# Bind the packed siblings, since editor previews live in a different scene.
+	for preview in copies:
+		if preview.scene_file_path == "res://Objects/switch.tscn" and is_instance_valid(preview.target):
+			copies[preview].target = copies.get(preview.target)
 	var packed := PackedScene.new()
 	var result := packed.pack(level)
 	level.free()

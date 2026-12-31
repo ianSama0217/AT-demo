@@ -26,6 +26,9 @@ func read(path: String) -> Dictionary:
 	var state := packed.get_state()
 	var layers := {}
 	var objects := {}
+	var flag_cells := {}
+	var visibility := {}
+	var targets := {}
 	for i in state.get_node_count():
 		var node_path := str(state.get_node_path(i)).trim_prefix("./")
 		var source := state.get_node_instance(i)
@@ -53,9 +56,29 @@ func read(path: String) -> Dictionary:
 		if not BOARD.has_point(cell) or objects.has(cell) or props.position != floor_layer.position + floor_layer.map_to_local(cell):
 			return {}
 		objects[cell] = source
+		match source.resource_path:
+			"res://Objects/flag.tscn":
+				flag_cells[key] = cell
+				if props.get("visible") is bool:
+					visibility[cell] = props.visible
+			"res://Objects/switch.tscn":
+				var target = props.get("target", props.get("target_flag"))
+				if target is NodePath and target.get_name_count() == 2 and target.get_name(0) == &"..":
+					targets[cell] = str(target.get_name(1))
 	if layers.size() != TILES.size() or state.get_node_count() != 2 + layers.size() + objects.size():
 		return {}
-	return {"layers": layers, "objects": objects}
+	# Resolve sibling paths only after reading every object. Runtime node names can differ.
+	var links := {}
+	for cell in targets:
+		if flag_cells.has(targets[cell]):
+			links[cell] = flag_cells[targets[cell]]
+	return {"layers": layers, "objects": objects, "visibility": visibility, "links": links}
+
+static func restore_properties(data: Dictionary, instances: Dictionary) -> void:
+	for cell in data.visibility:
+		instances[cell].visible = data.visibility[cell]
+	for cell in data.links:
+		instances[cell].target = instances[data.links[cell]]
 
 func _known_instance(path: String) -> bool:
 	for kind in ["Player", "Object"]:
