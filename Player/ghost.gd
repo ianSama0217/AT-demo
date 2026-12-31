@@ -7,12 +7,16 @@ signal interaction_requested(actor: Node2D)
 
 const TILE_SIZE := 16.0
 const POSSESSION_HOLD_MS := 400
+const MOVE_HOLD_MS := 300
+@export_range(40, 500, 10, "suffix:ms") var move_repeat_ms := 120
 @export var level_bounds := Rect2(0, 0, 192, 96)
 @export var use_level_bounds := true
 @export var possessable_target: Node2D
 @export var possession_grid: TileMapLayer
 var possessed_body: Node2D
 var active_move_key: Key = KEY_NONE
+var move_direction := Vector2.ZERO
+var next_step_ms := 0
 var can_enter_cell: Callable
 var try_push_obstacle: Callable
 var space_pressed_at := -1
@@ -30,7 +34,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			active_move_key = KEY_NONE
 		return
 
-	if event.echo or active_move_key != KEY_NONE:
+	if event.echo or event.physical_keycode == active_move_key:
 		return
 
 	var direction: Vector2
@@ -47,7 +51,28 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 
 	active_move_key = event.physical_keycode
+	move_direction = direction
+	next_step_ms = Time.get_ticks_msec() + MOVE_HOLD_MS
+	_step(direction)
 
+func _physics_process(_delta: float) -> void:
+	if active_move_key == KEY_NONE:
+		return
+	var now := Time.get_ticks_msec()
+	if now >= next_step_ms:
+		# Keep the cadence across physics ticks, but skip missed steps after a stall.
+		next_step_ms += move_repeat_ms
+		if next_step_ms <= now:
+			next_step_ms = now + move_repeat_ms
+		_step(move_direction)
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT,
+			NOTIFICATION_PAUSED, NOTIFICATION_EXIT_TREE]:
+		active_move_key = KEY_NONE
+		space_pressed_at = -1
+
+func _step(direction: Vector2) -> void:
 	var moving_body: Node2D = self
 	if is_instance_valid(possessed_body):
 		moving_body = possessed_body

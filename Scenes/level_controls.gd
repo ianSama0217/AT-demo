@@ -23,6 +23,7 @@ func _ready() -> void:
 	message.text = "You Win"
 	message.visibility_changed.connect(func():
 		if message.visible:
+			get_parent().get_node("Ghost").process_mode = Node.PROCESS_MODE_DISABLED
 			levels.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 			levels.position.y += 100
 	)

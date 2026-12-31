@@ -1,7 +1,5 @@
 extends Node2D
 
-var has_key := false
-
 func _draw() -> void:
 	var bounds: Rect2 = $Ghost.level_bounds
 	draw_rect(bounds, Color.GRAY, false, 1.0)
@@ -53,25 +51,18 @@ func _on_actor_stepped(actor: Node2D) -> void:
 		banana.hide()
 		$SFX/BananaPickup.play()
 
-	if has_key:
-		return
+	var key := get_node_or_null("Objects/Key") as Node2D
+	if key and actor_cell == floor.local_to_map(floor.to_local(key.global_position)):
+		$Monkey.pick_up_key(key)
 
-	var key: Node2D = $Objects/Key
-	var key_cell := floor.local_to_map(floor.to_local(key.global_position))
-	if actor_cell == key_cell:
-		has_key = true
-		key.reparent(actor, false)
-		key.position = Vector2(0, -8)
-		
 func _on_actor_bumped(actor: CharacterBody2D, collider: Object) -> void:
 	var door: StaticBody2D = $Objects/Door
-	if actor != $Monkey or collider != door or not has_key:
+	if actor != $Monkey or collider != door or not $Monkey.use_key():
 		return
 
 	door.get_node("Sprite2D").set("frame", 1)
 	actor.add_collision_exception_with(door)
 	door.get_node("CollisionShape2D").set_deferred("disabled", true)
-	$Monkey/Key.hide()
 	$SFX/DoorOpen.play()
 	
 func _can_monkey_enter(next_position: Vector2) -> bool:

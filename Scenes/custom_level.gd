@@ -68,6 +68,7 @@ func _ready() -> void:
 	set_process(false)
 	get_viewport().size_changed.connect(_fit_board)
 	_fit_board()
+	ghost.bumped.connect(_open_door)
 	ghost.interaction_requested.connect(_toggle_switch)
 	bridge.enabled = not $Objects.get_children().any(func(item):
 		return item.scene_file_path == "res://Objects/switch.tscn" and not item.target
@@ -103,6 +104,13 @@ func _toggle_switch(actor: Node2D) -> void:
 				bridge.enabled = item.is_on
 			return
 
+func _open_door(actor: CharacterBody2D, collider: Object) -> void:
+	if actor != $Monkey or not collider is StaticBody2D or collider.scene_file_path != "res://Objects/door.tscn":
+		return
+	if $Monkey.use_key():
+		actor.add_collision_exception_with(collider)
+		collider.queue_free()
+
 func _update_flags() -> void:
 	var active := buttons.is_empty()
 	for button in buttons:
@@ -120,6 +128,8 @@ func _on_actor_stepped(actor: Node2D) -> void:
 			if item.position != actor.position or item.is_queued_for_deletion():
 				continue
 			match item.scene_file_path:
+				"res://Objects/key.tscn":
+					actor.pick_up_key(item)
 				"res://Objects/banana.tscn":
 					item.queue_free()
 		_update_flags()
