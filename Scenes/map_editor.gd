@@ -1,33 +1,27 @@
 extends Node2D
 
-const TILES := {
-	"Floor": Vector2i.ZERO, "Wall": Vector2i(0, 3),
-	"Bridge": Vector2i(0, 1), "Trap": Vector2i(1, 1),
-}
-const ITEMS := {
-	"Floor": ["Floor", "Wall", "Bridge", "Trap"],
-	"Object": ["Switch", "Flag", "Teleport", "Box", "Button", "Door", "Key", "Banana"],
-	"Player": ["Ghost", "Monkey"],
-}
+const Layout = preload("res://Scenes/level_layout.gd")
+const TILES = Layout.TILES
+const ITEMS = Layout.ITEMS
 const PANEL_HEIGHT := 208
 const CELL := 16
-const BOARD := Rect2i(0, 0, 19, 19)
+const BOARD = Layout.BOARD
 const SIDE := BOARD.size.x * CELL
-const LEVEL_DIR := "res://Scenes/Levels"
+const LEVEL_DIR = Layout.LEVEL_DIR
 
 @onready var floor_layer: TileMapLayer = $FloorLayers/Floor
-var palette := HBoxContainer.new()
-var modes := HBoxContainer.new()
-var overlay := Node2D.new()
-var clear_button := Button.new()
-var clear_dialog := ConfirmationDialog.new()
-var save_button := Button.new()
-var save_dialog := ConfirmationDialog.new()
-var scene_name := LineEdit.new()
-var save_error := Label.new()
-var saved_dialog := AcceptDialog.new()
-var open_button := Button.new()
-var level_list := ItemList.new()
+@onready var palette := HBoxContainer.new()
+@onready var modes := HBoxContainer.new()
+@onready var overlay := Node2D.new()
+@onready var clear_button := Button.new()
+@onready var clear_dialog := ConfirmationDialog.new()
+@onready var save_button := Button.new()
+@onready var save_dialog := ConfirmationDialog.new()
+@onready var scene_name := LineEdit.new()
+@onready var save_error := Label.new()
+@onready var saved_dialog := AcceptDialog.new()
+@onready var open_button := Button.new()
+@onready var level_list := ItemList.new()
 var current_path := ""
 var current_hash := ""
 var category := "Floor"
@@ -188,7 +182,7 @@ func _open_level(index: int) -> void:
 		return
 	var path := LEVEL_DIR.path_join(level_list.get_item_text(index) + ".tscn")
 	var checksum := FileAccess.get_sha256(path)
-	var data := _read_level(path)
+	var data := Layout.new($FloorLayers).read(path)
 	if data.is_empty() or checksum.is_empty() or checksum != FileAccess.get_sha256(path):
 		_show_message("Open Failed", "Could not open this level. The current layout is unchanged.")
 		return
@@ -208,65 +202,6 @@ func _link_level(path: String, checksum: String) -> void:
 	current_path = path
 	current_hash = checksum
 	open_button.tooltip_text = "Editing " + path.get_file()
-
-# Validate the entire saved layout before touching the live board.
-func _read_level(path: String) -> Dictionary:
-	var packed := ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
-	if not packed:
-		return {}
-	var state := packed.get_state()
-	var layers := {}
-	var objects := {}
-	for i in state.get_node_count():
-		var node_path := str(state.get_node_path(i)).trim_prefix("./")
-		var source := state.get_node_instance(i)
-		var props := {}
-		for j in state.get_node_property_count(i):
-			props[state.get_node_property_name(i, j)] = state.get_node_property_value(i, j)
-		if node_path in [".", "FloorLayers"]:
-			if state.get_node_type(i) != &"Node2D" or source or props.has("script"):
-				return {}
-			continue
-		var key := str(state.get_node_name(i))
-		if node_path == "FloorLayers/" + key and key in TILES:
-			if state.get_node_type(i) != &"TileMapLayer" or props.get("position") != floor_layer.position or props.has("script"):
-				return {}
-			var bytes = props.get("tile_map_data", PackedByteArray())
-			if not bytes is PackedByteArray or not _valid_tiles(key, bytes):
-				return {}
-			layers[key] = bytes
-			continue
-		if not source is PackedScene or "/" in node_path or not props.get("position") is Vector2:
-			return {}
-		if not _known_instance(source.resource_path):
-			return {}
-		var cell := floor_layer.local_to_map(props.position - floor_layer.position)
-		if not BOARD.has_point(cell) or objects.has(cell) or props.position != floor_layer.position + floor_layer.map_to_local(cell):
-			return {}
-		objects[cell] = source
-	if layers.size() != TILES.size() or state.get_node_count() != 2 + layers.size() + objects.size():
-		return {}
-	return {"layers": layers, "objects": objects}
-
-func _known_instance(path: String) -> bool:
-	for kind in ["Player", "Object"]:
-		var folder := "Player" if kind == "Player" else "Objects"
-		for item in ITEMS[kind]:
-			if path == "res://%s/%s.tscn" % [folder, item.to_lower()]:
-				return true
-	return false
-
-func _valid_tiles(key: String, bytes: PackedByteArray) -> bool:
-	var probe := TileMapLayer.new()
-	probe.tile_set = $FloorLayers.get_node(key).tile_set
-	probe.tile_map_data = bytes
-	var valid := probe.tile_map_data == bytes
-	for cell in probe.get_used_cells():
-		if not BOARD.has_point(cell) or probe.get_cell_source_id(cell) != 0 or probe.get_cell_atlas_coords(cell) != TILES[key]:
-			valid = false
-			break
-	probe.free()
-	return valid
 
 func _build_save_controls(hud: CanvasLayer, ui_theme: Theme) -> void:
 	save_button.theme = ui_theme
@@ -339,12 +274,13 @@ func _save_level() -> void:
 	_write_level(path)
 
 func _write_level(path: String) -> void:
+	var layout := Layout.new($FloorLayers)
 	var packed := _pack_level(path.get_file().get_basename())
 	var temp := LEVEL_DIR.path_join(".save_%s.tscn" % ResourceUID.create_id())
 	var error := ""
 	if not packed or ResourceSaver.save(packed, temp) != OK:
 		error = "Could not save the level. Check folder permissions."
-	elif _read_level(temp).is_empty():
+	elif layout.read(temp).is_empty():
 		error = "The saved layout could not be verified."
 	elif current_path != "" and (path != current_path or current_hash.is_empty() or FileAccess.get_sha256(path) != current_hash):
 		error = "The file changed on disk. Open it again before saving."
@@ -363,7 +299,7 @@ func _write_level(path: String) -> void:
 	_link_level(path, FileAccess.get_sha256(path))
 	level_list.hide()
 	save_dialog.hide()
-	_show_message("Level Saved", "Saved to " + path)
+	_show_message("Level Saved", "Saved to " + path + "\n" + Layout.feedback(occupied.values()))
 
 func _pack_level(title: String) -> PackedScene:
 	var level := Node2D.new()

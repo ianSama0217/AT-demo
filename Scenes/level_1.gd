@@ -7,6 +7,7 @@ func _draw() -> void:
 	draw_rect(bounds, Color.GRAY, false, 1.0)
 
 func _ready() -> void:
+	add_child(preload("res://Scenes/level_controls.gd").new())
 	$Objects/Switch.toggled.connect(_on_switch_toggled)
 	$Ghost.stepped.connect(_on_actor_stepped)
 	$Ghost.bumped.connect(_on_actor_bumped)

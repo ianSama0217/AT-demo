@@ -6,6 +6,7 @@ const Teleport = preload("res://Objects/teleport.gd")
 @onready var floor: TileMapLayer = $FloorLayers/Floor
 
 func _ready() -> void:
+	add_child(preload("res://Scenes/level_controls.gd").new())
 	ghost.stepped.connect(_on_actor_stepped)
 	ghost.try_push_obstacle = _try_push_box
 
