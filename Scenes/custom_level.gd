@@ -112,7 +112,8 @@ func _has_ground(destination: Vector2) -> bool:
 func _toggle_switch(actor: Node2D) -> void:
 	for item in $Objects.get_children():
 		if item.scene_file_path == "res://Objects/switch.tscn" and item.can_process() and item.position == actor.position:
-			item.toggle()
+			if not item.toggle($Monkey):
+				return
 			if item.controls_bridge():
 				bridge.enabled = item.is_on
 			_update_flags()

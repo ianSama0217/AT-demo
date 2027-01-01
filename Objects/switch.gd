@@ -5,6 +5,7 @@ signal toggled(is_on: bool)
 
 # Values 0 and 1 belong to old Show Flag / Disable Box saves.
 enum Effect { SHOW = 2, DISABLE = 3 }
+const Feedback = preload("res://Objects/switch_feedback.gd")
 
 var actions: Array[Dictionary] = []
 var is_on := false
@@ -70,6 +71,7 @@ func _ready() -> void:
 		var state := {"shown": entry.effect == Effect.SHOW, "mode": item.process_mode,
 			"parent": item.get_parent()}
 		if item is CharacterBody2D and item.is_in_group("pushable_box"):
+			state.home = item.global_position
 			state.layer = item.collision_layer
 			state.mask = item.collision_mask
 		initial[item] = state
@@ -92,8 +94,10 @@ func _apply(item: Node, state: Dictionary, active: bool) -> void:
 		item.enabled = active
 	if item is CollisionShape2D or item is CollisionPolygon2D:
 		item.disabled = not active
-	if state.has("layer"):
+	if state.has("home"):
 		if active:
+			item.global_position = state.home
+			item.force_update_transform()
 			item.collision_layer = state.layer
 			item.collision_mask = state.mask
 			if not item.is_in_group("pushable_box"):
@@ -104,7 +108,27 @@ func _apply(item: Node, state: Dictionary, active: bool) -> void:
 			item.collision_layer = 0
 			item.collision_mask = 0
 
-func toggle() -> void:
+# Check the entire group before modifying the lever or any of its targets.
+func _blocked_cells(monkey: Node2D) -> Array[CharacterBody2D]:
+	var blocked: Array[CharacterBody2D] = []
+	for item in initial:
+		var state: Dictionary = initial[item]
+		if not state.has("home") or state.shown != is_on:
+			continue
+		if monkey and monkey.global_position.is_equal_approx(state.home):
+			blocked.append(item)
+			continue
+		for other in get_tree().get_nodes_in_group("pushable_box"):
+			if other != item and other.get_world_2d() == get_world_2d() and other.global_position.is_equal_approx(state.home):
+				blocked.append(item)
+				break
+	return blocked
+
+func toggle(monkey: Node2D = null) -> bool:
+	var blocked := _blocked_cells(monkey)
+	if not blocked.is_empty():
+		Feedback.new().play(self, blocked)
+		return false
 	is_on = not is_on
 	$Sprite2D.frame = 3 if is_on else 1
 	for item in initial:
@@ -112,3 +136,4 @@ func toggle() -> void:
 			var state: Dictionary = initial[item]
 			_apply(item, state, state.shown != is_on)
 	toggled.emit(is_on)
+	return true
