@@ -27,6 +27,7 @@ var current_hash := ""
 var category := "Floor"
 var brush := "Floor"
 var rectangle := false
+var camera_rect := BOARD
 var drawing := false
 var erasing := false
 var start: Vector2i
@@ -106,6 +107,7 @@ func _build_toolbar() -> void:
 		tab.button_pressed = title == category
 		tab.pressed.connect(_select_category.bind(title))
 	tabs.add_child(modes)
+	_button(tabs, "Camera", group).pressed.connect(_select_category.bind("Camera"))
 	var tools := ButtonGroup.new()
 	var paint := _button(modes, "Brush", tools)
 	paint.button_pressed = true
@@ -130,7 +132,7 @@ func _build_level_controls(hud: CanvasLayer) -> void:
 
 	clear_dialog.theme = ui_theme
 	clear_dialog.title = "Clear All"
-	clear_dialog.dialog_text = "Clear all terrain, objects, and characters?"
+	clear_dialog.dialog_text = "Clear all terrain, objects, and characters and reset the camera?"
 	clear_dialog.ok_button_text = "Clear All"
 	clear_dialog.cancel_button_text = "Cancel"
 	hud.add_child(clear_dialog)
@@ -189,6 +191,7 @@ func _open_level(index: int) -> void:
 	drawing = false
 	erasing = false
 	_clear_all()
+	camera_rect = data.camera_rect
 	for layer in $FloorLayers.get_children():
 		layer.tile_map_data = data.layers[layer.name]
 	for cell in data.objects:
@@ -311,6 +314,8 @@ func _write_level(path: String) -> void:
 func _pack_level(title: String) -> PackedScene:
 	var level := Node2D.new()
 	level.name = title
+	if camera_rect != BOARD:
+		level.set_meta("camera_rect", camera_rect)
 	var layers := Node2D.new()
 	layers.name = "FloorLayers"
 	level.add_child(layers)
@@ -346,6 +351,7 @@ func _confirm_clear() -> void:
 	clear_dialog.popup_centered()
 
 func _clear_all() -> void:
+	camera_rect = BOARD
 	for layer: TileMapLayer in $FloorLayers.get_children():
 		layer.clear()
 	for instance in occupied.values():
@@ -354,11 +360,19 @@ func _clear_all() -> void:
 	overlay.queue_redraw()
 
 func _select_category(title: String) -> void:
+	drawing = false
+	overlay.queue_redraw()
 	category = title
 	modes.visible = category == "Floor"
 	for child in palette.get_children():
 		palette.remove_child(child)
 		child.queue_free()
+	if category == "Camera":
+		var hint := Label.new()
+		hint.text = "Drag with the left mouse button to frame the camera. Release to set."
+		hint.add_theme_font_size_override("font_size", 26)
+		palette.add_child(hint)
+		return
 	var group := ButtonGroup.new()
 	brush = ITEMS[category][0]
 	for item in ITEMS[category]:
@@ -423,7 +437,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		start = _cell(event.position)
 		last = start
-		if category == "Floor":
+		if category == "Camera":
+			drawing = not erasing
+		elif category == "Floor":
 			drawing = true
 			if not rectangle:
 				_stamp(start)
@@ -459,6 +475,11 @@ func _bounds(cell: Vector2i) -> Rect2i:
 	return Rect2i(start.min(cell), (cell - start).abs() + Vector2i.ONE)
 
 func _draw_to(cell: Vector2i, released: bool) -> void:
+	if category == "Camera":
+		last = cell
+		if released:
+			camera_rect = _bounds(cell)
+		return
 	if rectangle:
 		if released:
 			var bounds := _bounds(cell)
@@ -480,6 +501,11 @@ func _draw_grid() -> void:
 		var left := origin + Vector2(0, i * CELL)
 		overlay.draw_line(top, top + Vector2(0, SIDE), line)
 		overlay.draw_line(left, left + Vector2(SIDE, 0), line)
+	if category == "Camera":
+		var frame := _bounds(last) if drawing else camera_rect
+		var view := Rect2(origin + Vector2(frame.position) * CELL, Vector2(frame.size) * CELL)
+		overlay.draw_rect(view, Color.YELLOW, false, 2.0)
+		return
 	var point := get_viewport().get_mouse_position()
 	if _inside(point):
 		var cell := _cell(point)

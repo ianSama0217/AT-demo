@@ -29,6 +29,7 @@ func read(path: String) -> Dictionary:
 	var flag_cells := {}
 	var visibility := {}
 	var targets := {}
+	var camera_rect := BOARD
 	for i in state.get_node_count():
 		var node_path := str(state.get_node_path(i)).trim_prefix("./")
 		var source := state.get_node_instance(i)
@@ -36,6 +37,10 @@ func read(path: String) -> Dictionary:
 		for j in state.get_node_property_count(i):
 			props[state.get_node_property_name(i, j)] = state.get_node_property_value(i, j)
 		if node_path in [".", "FloorLayers"]:
+			if node_path == ".":
+				var saved = props.get("metadata/camera_rect")
+				if saved is Rect2i and saved.size.x > 0 and saved.size.y > 0 and BOARD.encloses(saved):
+					camera_rect = saved
 			if state.get_node_type(i) != &"Node2D" or source or props.has("script"):
 				return {}
 			continue
@@ -72,7 +77,7 @@ func read(path: String) -> Dictionary:
 	for cell in targets:
 		if flag_cells.has(targets[cell]):
 			links[cell] = flag_cells[targets[cell]]
-	return {"layers": layers, "objects": objects, "visibility": visibility, "links": links}
+	return {"layers": layers, "objects": objects, "visibility": visibility, "links": links, "camera_rect": camera_rect}
 
 static func restore_properties(data: Dictionary, instances: Dictionary) -> void:
 	for cell in data.visibility:

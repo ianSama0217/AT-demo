@@ -4,6 +4,7 @@ const Layout = preload("res://Scenes/level_layout.gd")
 
 # Reloading this scene on retry rebuilds all actors from the same validated snapshot.
 static var layout: Dictionary
+var camera_frame: Rect2
 var flags: Array[Node2D] = []
 var pressure_flags: Array[Node2D] = []
 var buttons: Array[Node2D] = []
@@ -59,8 +60,12 @@ func _enter_tree() -> void:
 		portals[i].partner = portals[i - 1]
 	$Ghost.possessable_target = $Monkey
 	$Ghost.possession_grid = grid
-	$Ghost.level_bounds = Rect2(grid.position, Vector2(Layout.BOARD.size) * grid.tile_set.tile_size.x)
-	$Camera2D.position = $Ghost.level_bounds.get_center()
+	var frame: Rect2i = layout.get("camera_rect", Layout.BOARD)
+	var tile_size := Vector2(grid.tile_set.tile_size)
+	camera_frame = Rect2(grid.position + Vector2(frame.position) * tile_size, Vector2(frame.size) * tile_size)
+	$Ghost.use_level_bounds = true
+	$Ghost.level_bounds = camera_frame
+	$Camera2D.position = camera_frame.get_center()
 
 func _ready() -> void:
 	super()
@@ -81,10 +86,12 @@ func _fit_board() -> void:
 		return
 	# Keep the top-left Level Select button clear of the board on narrow windows.
 	const HUD_CORNER := Vector2(252, 100)
-	var clear_space := viewport_size - 2.0 * HUD_CORNER
-	var board_side := minf(viewport_size.x, viewport_size.y)
-	var visible_side := minf(board_side, maxf(clear_space.x, clear_space.y))
-	$Camera2D.zoom = Vector2.ONE * maxf(1.0, visible_side - 32.0) / ghost.level_bounds.size.x
+	var available := viewport_size - Vector2(32, 32)
+	var fit := available / camera_frame.size
+	# A centered frame can clear the button either horizontally or vertically.
+	var clear_space := (available - 2.0 * HUD_CORNER) / camera_frame.size
+	var zoom_factor := minf(minf(fit.x, fit.y), maxf(clear_space.x, clear_space.y))
+	$Camera2D.zoom = Vector2.ONE * maxf(0.001, zoom_factor)
 
 func _has_ground(destination: Vector2) -> bool:
 	if not ghost.level_bounds.has_point(to_local(destination)):
