@@ -5,7 +5,7 @@ extends Node2D
 func try_teleport(actor: CharacterBody2D, grid: TileMapLayer, can_enter: Callable, reserved_position := Vector2.INF) -> bool:
 	if not is_instance_valid(partner) or partner == self or partner.get_script() != get_script():
 		return false
-	if partner.partner != self:
+	if partner.partner != self or not can_process() or not partner.can_process():
 		return false
 
 	var destination := partner.global_position

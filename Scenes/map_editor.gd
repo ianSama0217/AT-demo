@@ -198,8 +198,8 @@ func _open_level(index: int) -> void:
 		var source: PackedScene = data.objects[cell]
 		var kind := "Player" if source.resource_path.begins_with("res://Player/") else "Object"
 		_place(cell, source, kind)
-	Layout.restore_properties(data, occupied)
-	# Keep hidden flags visible as translucent previews so their cells remain editable.
+	Layout.restore_properties(data, occupied, $FloorLayers)
+	# Keep hidden objects visible as translucent previews so their cells remain editable.
 	for cell in data.visibility:
 		if not occupied[cell].visible:
 			occupied[cell].set_meta("starts_hidden", true)
@@ -320,12 +320,13 @@ func _pack_level(title: String) -> PackedScene:
 	layers.name = "FloorLayers"
 	level.add_child(layers)
 	layers.owner = level
+	var copies := {}
 	for layer: TileMapLayer in $FloorLayers.get_children():
 		var copy: TileMapLayer = layer.duplicate(0)
 		copy.collision_enabled = true
 		layers.add_child(copy)
 		copy.owner = level
-	var copies := {}
+		copies[layer] = copy
 	for preview in occupied.values():
 		var source: PackedScene = load(preview.scene_file_path)
 		var instance: Node2D = source.instantiate()
@@ -337,8 +338,19 @@ func _pack_level(title: String) -> PackedScene:
 			instance.hide()
 	# Bind the packed siblings, since editor previews live in a different scene.
 	for preview in copies:
-		if preview.scene_file_path == "res://Objects/switch.tscn" and is_instance_valid(preview.target):
-			copies[preview].target = copies.get(preview.target)
+		if preview.scene_file_path != "res://Objects/switch.tscn":
+			continue
+		copies[preview].action_count = preview.action_count
+		for i in preview.action_count:
+			var entry: Dictionary = preview.actions[i]
+			copies[preview].actions[i].effect = entry.effect
+			if is_instance_valid(entry.target):
+				var root: Node = entry.target
+				while root and not copies.has(root):
+					root = root.get_parent()
+				if root:
+					var path := root.get_path_to(entry.target)
+					copies[preview].actions[i].target = copies[root].get_node_or_null(path)
 	var packed := PackedScene.new()
 	var result := packed.pack(level)
 	level.free()

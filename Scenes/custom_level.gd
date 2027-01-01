@@ -49,10 +49,8 @@ func _enter_tree() -> void:
 				boxes.append(item)
 			"teleport.tscn":
 				portals.append(item)
-	Layout.restore_properties(layout, instances)
+	Layout.restore_properties(layout, instances, layers)
 	pressure_flags.assign(flags)
-	for cell in layout.links.values():
-		pressure_flags.erase(instances[cell])
 	# Pair consecutive portals in row-major order.
 	portals.sort_custom(func(a, b): return a.position.y < b.position.y or (a.position.y == b.position.y and a.position.x < b.position.x))
 	for i in range(1, portals.size(), 2):
@@ -75,9 +73,16 @@ func _ready() -> void:
 	_fit_board()
 	ghost.bumped.connect(_open_door)
 	ghost.interaction_requested.connect(_toggle_switch)
-	bridge.enabled = not $Objects.get_children().any(func(item):
-		return item.scene_file_path == "res://Objects/switch.tscn" and not item.target
-	)
+	bridge.enabled = true
+	for lever in $Objects.get_children():
+		if lever.scene_file_path != "res://Objects/switch.tscn":
+			continue
+		if lever.controls_bridge():
+			bridge.enabled = false
+		for item in lever.initial:
+			pressure_flags.erase(item)
+			if item == bridge:
+				bridge.enabled = lever.initial[item].shown
 	_update_flags()
 
 func _fit_board() -> void:
@@ -97,18 +102,20 @@ func _has_ground(destination: Vector2) -> bool:
 	if not ghost.level_bounds.has_point(to_local(destination)):
 		return false
 	var cell := floor.local_to_map(floor.to_local(destination))
-	if $FloorLayers/Wall.get_cell_source_id(cell) != -1:
+	if $FloorLayers/Wall.enabled and $FloorLayers/Wall.get_cell_source_id(cell) != -1:
 		return false
 	if bridge.enabled and bridge.get_cell_source_id(cell) != -1:
 		return true
-	return floor.get_cell_source_id(cell) != -1 and $FloorLayers/Trap.get_cell_source_id(cell) == -1
+	var trap := $FloorLayers/Trap as TileMapLayer
+	return floor.enabled and floor.get_cell_source_id(cell) != -1 and (not trap.enabled or trap.get_cell_source_id(cell) == -1)
 
 func _toggle_switch(actor: Node2D) -> void:
 	for item in $Objects.get_children():
-		if item.scene_file_path == "res://Objects/switch.tscn" and item.position == actor.position:
+		if item.scene_file_path == "res://Objects/switch.tscn" and item.can_process() and item.position == actor.position:
 			item.toggle()
-			if not item.target:
+			if item.controls_bridge():
 				bridge.enabled = item.is_on
+			_update_flags()
 			return
 
 func _open_door(actor: CharacterBody2D, collider: Object) -> void:
@@ -121,7 +128,12 @@ func _open_door(actor: CharacterBody2D, collider: Object) -> void:
 func _update_flags() -> void:
 	var active := buttons.is_empty()
 	for button in buttons:
-		var down: bool = $Monkey.position == button.position or boxes.any(func(box): return box.position == button.position)
+		if not button.can_process():
+			button.get_node("Sprite2D").frame = 0
+			continue
+		var down: bool = $Monkey.position == button.position or boxes.any(func(box):
+			return box.is_in_group("pushable_box") and box.position == button.position
+		)
 		button.get_node("Sprite2D").frame = int(down)
 		active = active or down
 	if not buttons.is_empty():
@@ -132,7 +144,7 @@ func _on_actor_stepped(actor: Node2D) -> void:
 	super(actor)
 	if actor == $Monkey:
 		for item in $Objects.get_children():
-			if item.position != actor.position or item.is_queued_for_deletion():
+			if not item.can_process() or item.position != actor.position or item.is_queued_for_deletion():
 				continue
 			match item.scene_file_path:
 				"res://Objects/key.tscn":
@@ -141,6 +153,6 @@ func _on_actor_stepped(actor: Node2D) -> void:
 					item.queue_free()
 		_update_flags()
 	for flag in flags:
-		if flag.visible and flag.position == actor.position:
+		if flag.is_visible_in_tree() and flag.can_process() and flag.position == actor.position:
 			$HUD/WinMessage.show()
 			return

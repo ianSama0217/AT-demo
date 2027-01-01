@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Switch = preload("res://Objects/switch.gd")
 const TILES := {
 	"Floor": Vector2i.ZERO, "Wall": Vector2i(0, 3),
 	"Bridge": Vector2i(0, 1), "Trap": Vector2i(1, 1),
@@ -26,9 +28,10 @@ func read(path: String) -> Dictionary:
 	var state := packed.get_state()
 	var layers := {}
 	var objects := {}
-	var flag_cells := {}
+	var object_cells := {}
+	var actions := {}
 	var visibility := {}
-	var targets := {}
+	var legacy := {}
 	var camera_rect := BOARD
 	for i in state.get_node_count():
 		var node_path := str(state.get_node_path(i)).trim_prefix("./")
@@ -61,29 +64,74 @@ func read(path: String) -> Dictionary:
 		if not BOARD.has_point(cell) or objects.has(cell) or props.position != floor_layer.position + floor_layer.map_to_local(cell):
 			return {}
 		objects[cell] = source
+		object_cells[key] = cell
+		if props.get("visible") is bool:
+			visibility[cell] = props.visible
 		match source.resource_path:
-			"res://Objects/flag.tscn":
-				flag_cells[key] = cell
-				if props.get("visible") is bool:
-					visibility[cell] = props.visible
 			"res://Objects/switch.tscn":
-				var target = props.get("target", props.get("target_flag"))
-				if target is NodePath and target.get_name_count() == 2 and target.get_name(0) == &"..":
-					targets[cell] = str(target.get_name(1))
+				var count = props.get("action_count", 0)
+				if not count is int or count < 0 or count > BOARD.get_area():
+					return {}
+				actions[cell] = []
+				for index in count:
+					var prefix := "Action %d/" % (index + 1)
+					var effect = props.get(prefix + "starting_state", props.get(prefix + "effect", 0))
+					if not effect is int or effect not in [0, 1, 2, 3]:
+						return {}
+					actions[cell].append({"effect": Switch.migrate_effect(effect),
+						"target": props.get(prefix + "target")})
+				var old = props.get("target", props.get("target_flag"))
+				if old is NodePath:
+					legacy[cell] = old
 	if layers.size() != TILES.size() or state.get_node_count() != 2 + layers.size() + objects.size():
 		return {}
-	# Resolve sibling paths only after reading every object. Runtime node names can differ.
-	var links := {}
-	for cell in targets:
-		if flag_cells.has(targets[cell]):
-			links[cell] = flag_cells[targets[cell]]
-	return {"layers": layers, "objects": objects, "visibility": visibility, "links": links, "camera_rect": camera_rect}
+	# The editor can rename duplicate objects. Resolve their links by cell, not runtime names.
+	for cell in legacy:
+		var name := _sibling_name(legacy[cell])
+		var dest = object_cells.get(name)
+		if dest != null and objects[dest].resource_path == "res://Objects/flag.tscn":
+			var effect := Switch.Effect.SHOW if visibility.get(dest, true) else Switch.Effect.DISABLE
+			actions[cell].append({"target": legacy[cell], "effect": effect})
+	for entries in actions.values():
+		for entry in entries:
+			var path_value = entry.target
+			entry.target = null
+			var name := _sibling_name(path_value)
+			if name.is_empty():
+				continue
+			if object_cells.has(name):
+				entry.target = object_cells[name]
+				var names: PackedStringArray = path_value.get_concatenated_names().split("/")
+				entry.child = NodePath("/".join(names.slice(2)))
+			elif name == "FloorLayers" and path_value.get_name_count() == 3 and str(path_value.get_name(2)) in TILES:
+				entry.target = str(path_value.get_name(2))
+	return {"layers": layers, "objects": objects, "visibility": visibility,
+		"actions": actions, "camera_rect": camera_rect}
 
-static func restore_properties(data: Dictionary, instances: Dictionary) -> void:
+func _sibling_name(path: Variant) -> String:
+	if not path is NodePath or path.is_absolute() or path.get_subname_count() != 0:
+		return ""
+	if path.get_name_count() < 2 or path.get_name(0) != &"..":
+		return ""
+	for i in range(1, path.get_name_count()):
+		if path.get_name(i) in [&"..", &"."]:
+			return ""
+	return str(path.get_name(1))
+
+static func restore_properties(data: Dictionary, instances: Dictionary, layers: Node) -> void:
 	for cell in data.visibility:
 		instances[cell].visible = data.visibility[cell]
-	for cell in data.links:
-		instances[cell].target = instances[data.links[cell]]
+	for cell in data.actions:
+		var lever = instances[cell]
+		lever.action_count = data.actions[cell].size()
+		for i in lever.action_count:
+			var entry: Dictionary = data.actions[cell][i]
+			lever.actions[i].effect = entry.effect
+			if entry.target is String:
+				lever.actions[i].target = layers.get_node_or_null(entry.target)
+			elif instances.has(entry.target):
+				var target: Node = instances[entry.target]
+				lever.actions[i].target = target if entry.child.is_empty() else target.get_node_or_null(entry.child)
 
 func _known_instance(path: String) -> bool:
 	for kind in ["Player", "Object"]:
